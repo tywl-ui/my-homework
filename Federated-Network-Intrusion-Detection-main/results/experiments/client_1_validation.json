@@ -1,0 +1,10 @@
+{
+  "accuracy": 0.7718,
+  "f1_score": 0.7718,
+  "precision": 0.7718,
+  "recall": 0.7718,
+  "test_samples": 200,
+  "timestamp": "2025-12-09 00:13:58",
+  "data_distribution": "balanced",
+  "client_id": "client_1"
+}

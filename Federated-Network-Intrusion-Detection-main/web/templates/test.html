@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>测试页面</title>
+</head>
+<body>
+    <h1>测试页面</h1>
+    <div id="testResult"></div>
+    
+    <script>
+        // 测试API连接
+        async function testAPI() {
+            const resultDiv = document.getElementById('testResult');
+            try {
+                const response = await fetch('http://localhost:5000/api/status');
+                const data = await response.json();
+                
+                resultDiv.innerHTML = `
+                    <h2>API测试成功</h2>
+                    <p>状态: ${data.status}</p>
+                    <p>客户端数量: ${data.data.clients ? data.data.clients.length : 0}</p>
+                    <p>客户端数据: ${JSON.stringify(data.data.clients)}</p>
+                `;
+                
+                // 检查DOM元素
+                console.log('测试tbody元素:');
+                const tbody = document.querySelector('#clientsTableBody');
+                console.log('tbody元素:', tbody);
+                
+            } catch (error) {
+                resultDiv.innerHTML = `<h2>API测试失败</h2><p>${error.message}</p>`;
+            }
+        }
+        
+        testAPI();
+    </script>
+</body>
+</html>

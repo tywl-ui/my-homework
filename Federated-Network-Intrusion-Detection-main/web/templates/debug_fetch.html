@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>调试 Fetch API</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .test-section {
+            margin: 20px 0;
+            padding: 15px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+        .success {
+            background-color: #d4edda;
+            border-color: #c3e6cb;
+            color: #155724;
+        }
+        .error {
+            background-color: #f8d7da;
+            border-color: #f5c6cb;
+            color: #721c24;
+        }
+        .info {
+            background-color: #d1ecf1;
+            border-color: #bee5eb;
+            color: #0c5460;
+        }
+        button {
+            padding: 10px 15px;
+            margin: 5px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        .btn-primary {
+            background-color: #007bff;
+            color: white;
+        }
+        .btn-secondary {
+            background-color: #6c757d;
+            color: white;
+        }
+        .log {
+            margin-top: 10px;
+            padding: 10px;
+            background-color: #f8f9fa;
+            border: 1px solid #dee2e6;
+            border-radius: 4px;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+        pre {
+            margin: 0;
+            white-space: pre-wrap;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Fetch API 调试工具</h1>
+        
+        <div class="test-section">
+            <h3>基本 Fetch 测试</h3>
+            <button class="btn-primary" onclick="testBasicFetch()">测试基本 Fetch</button>
+            <button class="btn-secondary" onclick="testFetchWithTimeout()">测试带超时的 Fetch</button>
+            <button class="btn-secondary" onclick="testFetchWithAbortController()">测试 AbortController</button>
+            <div id="basicResult" class="log" style="display: none;"></div>
+        </div>
+        
+        <div class="test-section">
+            <h3>CORS 测试</h3>
+            <button class="btn-primary" onclick="testCORS()">测试 CORS 设置</button>
+            <button class="btn-secondary" onclick="testHeaders()">测试请求头</button>
+            <div id="corsResult" class="log" style="display: none;"></div>
+        </div>
+        
+        <div class="test-section">
+            <h3>API 状态测试</h3>
+            <button class="btn-primary" onclick="testApiStatus()">测试 /api/status</button>
+            <button class="btn-secondary" onclick="testConcurrentRequests()">测试并发请求</button>
+            <div id="apiResult" class="log" style="display: none;"></div>
+        </div>
+        
+        <div class="test-section">
+            <h3>浏览器信息</h3>
+            <button class="btn-secondary" onclick="showBrowserInfo()">显示浏览器信息</button>
+            <div id="browserResult" class="log" style="display: none;"></div>
+        </div>
+    </div>
+
+    <script>
+        function log(resultDivId, message, type = 'info') {
+            const resultDiv = document.getElementById(resultDivId);
+            resultDiv.style.display = 'block';
+            resultDiv.className = `log ${type}`;
+            
+            const timestamp = new Date().toLocaleTimeString();
+            const logEntry = `[${timestamp}] ${message}\n`;
+            
+            if (resultDiv.innerHTML) {
+                resultDiv.innerHTML += logEntry;
+            } else {
+                resultDiv.innerHTML = logEntry;
+            }
+            
+            resultDiv.scrollTop = resultDiv.scrollHeight;
+        }
+        
+        async function testBasicFetch() {
+            const startTime = Date.now();
+            try {
+                log('basicResult', '开始基本 Fetch 测试...', 'info');
+                
+                const response = await fetch('/api/status');
+                const endTime = Date.now();
+                
+                log('basicResult', `响应时间: ${endTime - startTime}ms`, 'info');
+                log('basicResult', `状态码: ${response.status}`, 'info');
+                log('basicResult', `状态文本: ${response.statusText}`, 'info');
+                
+                const headers = {};
+                for (let [key, value] of response.headers.entries()) {
+                    headers[key] = value;
+                }
+                log('basicResult', `响应头: ${JSON.stringify(headers, null, 2)}`, 'info');
+                
+                const data = await response.json();
+                log('basicResult', '响应数据获取成功', 'success');
+                log('basicResult', `数据状态: ${data.status}`, 'success');
+                
+            } catch (error) {
+                const endTime = Date.now();
+                log('basicResult', `错误时间: ${endTime - startTime}ms`, 'error');
+                log('basicResult', `错误名称: ${error.name}`, 'error');
+                log('basicResult', `错误消息: ${error.message}`, 'error');
+                log('basicResult', `错误堆栈: ${error.stack}`, 'error');
+            }
+        }
+        
+        async function testFetchWithTimeout() {
+            const startTime = Date.now();
+            try {
+                log('basicResult', '开始带超时的 Fetch 测试...', 'info');
+                
+                const controller = new AbortController();
+                const timeoutId = setTimeout(() => controller.abort(), 5000);
+                
+                const response = await fetch('/api/status', {
+                    signal: controller.signal
+                });
+                
+                clearTimeout(timeoutId);
+                const endTime = Date.now();
+                
+                log('basicResult', `响应时间: ${endTime - startTime}ms`, 'info');
+                log('basicResult', '请求成功完成', 'success');
+                
+                const data = await response.json();
+                log('basicResult', `数据状态: ${data.status}`, 'success');
+                
+            } catch (error) {
+                const endTime = Date.now();
+                log('basicResult', `错误时间: ${endTime - startTime}ms`, 'error');
+                
+                if (error.name === 'AbortError') {
+                    log('basicResult', '请求被中止（超时）', 'error');
+                } else {
+                    log('basicResult', `错误: ${error.message}`, 'error');
+                }
+            }
+        }
+        
+        async function testFetchWithAbortController() {
+            const startTime = Date.now();
+            try {
+                log('basicResult', '开始 AbortController 测试...', 'info');
+                
+                const controller = new AbortController();
+                
+                // 1秒后中止请求
+                setTimeout(() => {
+                    log('basicResult', '手动中止请求...', 'info');
+                    controller.abort();
+                }, 1000);
+                
+                const response = await fetch('/api/status', {
+                    signal: controller.signal
+                });
+                
+                const endTime = Date.now();
+                log('basicResult', `响应时间: ${endTime - startTime}ms`, 'info');
+                log('basicResult', '这不应该发生 - 请求应该被中止', 'error');
+                
+            } catch (error) {
+                const endTime = Date.now();
+                log('basicResult', `错误时间: ${endTime - startTime}ms`, 'error');
+                
+                if (error.name === 'AbortError') {
+                    log('basicResult', '请求成功被中止', 'success');
+                } else {
+                    log('basicResult', `意外错误: ${error.message}`, 'error');
+                }
+            }
+        }
+        
+        async function testCORS() {
+            try {
+                log('corsResult', '开始 CORS 测试...', 'info');
+                
+                const response = await fetch('/api/status', {
+                    method: 'GET',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-Test-Header': 'test-value'
+                    }
+                });
+                
+                log('corsResult', `状态码: ${response.status}`, 'info');
+                
+                const headers = {};
+                for (let [key, value] of response.headers.entries()) {
+                    headers[key] = value;
+                }
+                
+                log('corsResult', '响应头:', 'info');
+                log('corsResult', JSON.stringify(headers, null, 2), 'info');
+                
+                if (headers['access-control-allow-origin']) {
+                    log('corsResult', `CORS 允许的来源: ${headers['access-control-allow-origin']}`, 'success');
+                } else {
+                    log('corsResult', '未找到 CORS 头', 'warning');
+                }
+                
+                const data = await response.json();
+                log('corsResult', '数据获取成功', 'success');
+                
+            } catch (error) {
+                log('corsResult', `CORS 测试失败: ${error.message}`, 'error');
+            }
+        }
+        
+        async function testHeaders() {
+            try {
+                log('corsResult', '测试自定义请求头...', 'info');
+                
+                const response = await fetch('/api/status', {
+                    method: 'GET',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-Custom-Header': 'custom-value',
+                        'Authorization': 'Bearer test-token'
+                    }
+                });
+                
+                log('corsResult', `状态码: ${response.status}`, 'info');
+                log('corsResult', '自定义头测试完成', 'success');
+                
+                const data = await response.json();
+                log('corsResult', `数据状态: ${data.status}`, 'success');
+                
+            } catch (error) {
+                log('corsResult', `头测试失败: ${error.message}`, 'error');
+            }
+        }
+        
+        async function testApiStatus() {
+            const startTime = Date.now();
+            try {
+                log('apiResult', '开始 API 状态测试...', 'info');
+                
+                const controller = new AbortController();
+                const timeoutId = setTimeout(() => controller.abort(), 15000); // 15秒超时
+                
+                const response = await fetch('/api/status', {
+                    signal: controller.signal,
+                    headers: {
+                        'Accept': 'application/json',
+                        'Content-Type': 'application/json'
+                    }
+                });
+                
+                clearTimeout(timeoutId);
+                const endTime = Date.now();
+                
+                log('apiResult', `响应时间: ${endTime - startTime}ms`, 'info');
+                log('apiResult', `状态码: ${response.status}`, 'info');
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP 错误: ${response.status} ${response.statusText}`);
+                }
+                
+                const data = await response.json();
+                log('apiResult', '数据解析成功', 'success');
+                log('apiResult', `系统状态: ${data.status}`, 'success');
+                log('apiResult', `运行状态: ${data.data.isRunning}`, 'success');
+                log('apiResult', `当前轮次: ${data.data.currentRound}/${data.data.totalRounds}`, 'success');
+                
+            } catch (error) {
+                const endTime = Date.now();
+                log('apiResult', `错误时间: ${endTime - startTime}ms`, 'error');
+                
+                if (error.name === 'AbortError') {
+                    log('apiResult', '请求超时（15秒）', 'error');
+                } else if (error.message.includes('Failed to fetch')) {
+                    log('apiResult', '网络错误 - Failed to fetch', 'error');
+                    log('apiResult', '可能原因:', 'error');
+                    log('apiResult', '1. CORS 问题', 'error');
+                    log('apiResult', '2. 网络连接问题', 'error');
+                    log('apiResult', '3. 服务器未响应', 'error');
+                    log('apiResult', '4. 请求被阻止', 'error');
+                } else {
+                    log('apiResult', `错误: ${error.message}`, 'error');
+                }
+            }
+        }
+        
+        async function testConcurrentRequests() {
+            try {
+                log('apiResult', '开始并发请求测试...', 'info');
+                
+                const promises = [];
+                for (let i = 0; i < 5; i++) {
+                    promises.push(
+                        fetch('/api/status')
+                            .then(response => response.json())
+                            .then(data => ({ success: true, index: i }))
+                            .catch(error => ({ success: false, index: i, error: error.message }))
+                    );
+                }
+                
+                const results = await Promise.all(promises);
+                
+                const successful = results.filter(r => r.success).length;
+                const failed = results.filter(r => !r.success).length;
+                
+                log('apiResult', `并发测试结果:`, 'info');
+                log('apiResult', `成功: ${successful}`, 'success');
+                log('apiResult', `失败: ${failed}`, failed > 0 ? 'error' : 'success');
+                
+                results.forEach((result, index) => {
+                    if (!result.success) {
+                        log('apiResult', `请求 ${index}: ${result.error}`, 'error');
+                    }
+                });
+                
+            } catch (error) {
+                log('apiResult', `并发测试失败: ${error.message}`, 'error');
+            }
+        }
+        
+        function showBrowserInfo() {
+            const info = {
+                userAgent: navigator.userAgent,
+                platform: navigator.platform,
+                language: navigator.language,
+                onLine: navigator.onLine,
+                cookieEnabled: navigator.cookieEnabled,
+                doNotTrack: navigator.doNotTrack,
+                hardwareConcurrency: navigator.hardwareConcurrency,
+                maxTouchPoints: navigator.maxTouchPoints
+            };
+            
+            log('browserResult', '浏览器信息:', 'info');
+            log('browserResult', JSON.stringify(info, null, 2), 'info');
+            
+            // 检查 fetch 支持
+            if (window.fetch) {
+                log('browserResult', '✓ Fetch API 支持', 'success');
+            } else {
+                log('browserResult', '✗ Fetch API 不支持', 'error');
+            }
+            
+            // 检查 AbortController 支持
+            if (window.AbortController) {
+                log('browserResult', '✓ AbortController 支持', 'success');
+            } else {
+                log('browserResult', '✗ AbortController 不支持', 'error');
+            }
+        }
+        
+        // 页面加载时运行基础测试
+        window.addEventListener('DOMContentLoaded', function() {
+            log('basicResult', '调试页面已加载', 'info');
+            log('basicResult', '准备进行 Fetch API 测试...', 'info');
+        });
+    </script>
+</body>
+</html>

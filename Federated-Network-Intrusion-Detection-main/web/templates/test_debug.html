@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>调试测试</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .status { padding: 10px; margin: 10px 0; border-radius: 5px; }
+        .success { background-color: #d4edda; color: #155724; }
+        .error { background-color: #f8d7da; color: #721c24; }
+        .info { background-color: #d1ecf1; color: #0c5460; }
+    </style>
+</head>
+<body>
+    <h1>联邦学习仪表板调试页面</h1>
+    
+    <div id="status" class="status info">正在检测系统状态...</div>
+    
+    <h2>基本测试:</h2>
+    <div id="basic-tests"></div>
+    
+    <h2>JavaScript库加载测试:</h2>
+    <div id="js-tests"></div>
+    
+    <h2>API连接测试:</h2>
+    <div id="api-tests"></div>
+    
+    <script>
+        // 基本测试
+        function runBasicTests() {
+            const basicDiv = document.getElementById('basic-tests');
+            
+            // 测试1: 页面加载
+            basicDiv.innerHTML += '<div class="status success">✓ 页面成功加载</div>';
+            
+            // 测试2: 检查必需的DOM元素
+            if (document.getElementById('status')) {
+                basicDiv.innerHTML += '<div class="status success">✓ DOM元素可访问</div>';
+            } else {
+                basicDiv.innerHTML += '<div class="status error">✗ DOM元素访问失败</div>';
+            }
+        }
+        
+        // JavaScript库测试
+        function runJSTests() {
+            const jsDiv = document.getElementById('js-tests');
+            
+            // 测试Chart.js
+            if (typeof Chart !== 'undefined') {
+                jsDiv.innerHTML += '<div class="status success">✓ Chart.js已加载</div>';
+            } else {
+                jsDiv.innerHTML += '<div class="status error">✗ Chart.js未加载</div>';
+            }
+            
+            // 测试Axios
+            if (typeof axios !== 'undefined') {
+                jsDiv.innerHTML += '<div class="status success">✓ Axios已加载</div>';
+            } else {
+                jsDiv.innerHTML += '<div class="status error">✗ Axios未加载</div>';
+            }
+            
+            // 测试fetch API
+            if (typeof fetch !== 'undefined') {
+                jsDiv.innerHTML += '<div class="status success">✓ Fetch API可用</div>';
+            } else {
+                jsDiv.innerHTML += '<div class="status error">✗ Fetch API不可用</div>';
+            }
+        }
+        
+        // API连接测试
+        async function runAPITests() {
+            const apiDiv = document.getElementById('api-tests');
+            
+            try {
+                const response = await fetch('/api/status');
+                if (response.ok) {
+                    const data = await response.json();
+                    apiDiv.innerHTML += '<div class="status success">✓ API连接成功</div>';
+                    apiDiv.innerHTML += '<div class="status info">响应数据: ' + JSON.stringify(data, null, 2) + '</div>';
+                } else {
+                    apiDiv.innerHTML += '<div class="status error">✗ API返回错误: ' + response.status + '</div>';
+                }
+            } catch (error) {
+                apiDiv.innerHTML += '<div class="status error">✗ API连接失败: ' + error.message + '</div>';
+            }
+        }
+        
+        // 运行所有测试
+        window.addEventListener('DOMContentLoaded', () => {
+            runBasicTests();
+            runJSTests();
+            runAPITests();
+        });
+    </script>
+</body>
+</html>

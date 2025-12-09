@@ -1,0 +1,40 @@
+{
+  "avgValidationAccuracy": 0.7728999999999999,
+  "validatedClients": 3,
+  "totalClients": 3,
+  "distributionReady": true,
+  "modelSaved": true,
+  "timestamp": "2025-12-09T08:45:00",
+  "validationResults": {
+    "client_0": {
+      "accuracy": 0.7608,
+      "f1_score": 0.7608,
+      "precision": 0.7608,
+      "recall": 0.7608,
+      "test_samples": 200,
+      "timestamp": "2025-12-09 00:13:58",
+      "data_distribution": "balanced",
+      "client_id": "client_0"
+    },
+    "client_1": {
+      "accuracy": 0.7718,
+      "f1_score": 0.7718,
+      "precision": 0.7718,
+      "recall": 0.7718,
+      "test_samples": 200,
+      "timestamp": "2025-12-09 00:13:58",
+      "data_distribution": "balanced",
+      "client_id": "client_1"
+    },
+    "client_2": {
+      "accuracy": 0.7861,
+      "f1_score": 0.7861,
+      "precision": 0.7861,
+      "recall": 0.7861,
+      "test_samples": 200,
+      "timestamp": "2025-12-09 00:13:58",
+      "data_distribution": "balanced",
+      "client_id": "client_2"
+    }
+  }
+}

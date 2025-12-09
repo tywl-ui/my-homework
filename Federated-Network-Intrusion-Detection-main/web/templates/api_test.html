@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>API测试</title>
+</head>
+<body>
+    <h1>API状态测试</h1>
+    <button onclick="testAPI()">测试API</button>
+    <div id="result"></div>
+    <div id="error"></div>
+    
+    <script>
+        async function testAPI() {
+            const resultDiv = document.getElementById('result');
+            const errorDiv = document.getElementById('error');
+            
+            try {
+                console.log('开始测试API...');
+                const response = await fetch('http://localhost:5000/api/status', {
+                    headers: {
+                        'Cache-Control': 'no-cache',
+                        'Pragma': 'no-cache',
+                        'Accept': 'application/json',
+                        'Content-Type': 'application/json'
+                    }
+                });
+                
+                console.log('响应状态:', response.status);
+                console.log('响应头:', response.headers);
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP错误! 状态: ${response.status}`);
+                }
+                
+                const data = await response.json();
+                console.log('响应数据:', data);
+                
+                resultDiv.innerHTML = '<h3>成功响应:</h3><pre>' + JSON.stringify(data, null, 2) + '</pre>';
+                errorDiv.innerHTML = '';
+                
+                // 检查客户端数据
+                if (data.data && data.data.clients) {
+                    resultDiv.innerHTML += '<h3>客户端数据:</h3><pre>' + JSON.stringify(data.data.clients, null, 2) + '</pre>';
+                }
+                
+            } catch (error) {
+                console.error('错误详情:', error);
+                console.error('错误名称:', error.name);
+                console.error('错误消息:', error.message);
+                console.error('错误堆栈:', error.stack);
+                
+                errorDiv.innerHTML = '<h3>错误:</h3><pre>' + error.message + '</pre>';
+                resultDiv.innerHTML = '';
+            }
+        }
+        
+        // 页面加载时自动测试
+        window.onload = function() {
+            testAPI();
+        };
+    </script>
+</body>
+</html>

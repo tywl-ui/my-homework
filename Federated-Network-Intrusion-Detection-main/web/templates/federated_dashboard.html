@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>联邦学习网络入侵检测 - 模拟控制台</title>
+    <!-- 使用本地Chart.js和Axios文件 -->
+    <script src="/static/js/modules/chart.min.js"></script>
+    <script src="/static/js/modules/axios.min.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="/static/css/federated_dashboard.css" rel="stylesheet">
+</head>
+<body>
+    <div class="container">
+        <!-- 导航栏 -->
+        <nav class="navbar">
+            <div class="logo">
+                <i class="fas fa-shield-alt"></i>
+                <span>联邦学习入侵检测系统</span>
+            </div>
+            <div class="nav-controls">
+                <div class="training-controls">
+                    <button id="startBtn" class="btn btn-primary">
+                        <i class="fas fa-play"></i> 启动模拟
+                    </button>
+                    <button id="stopBtn" class="btn btn-danger" disabled>
+                        <i class="fas fa-stop"></i> 停止模拟
+                    </button>
+                    <button id="resetBtn" class="btn btn-warning">
+                        <i class="fas fa-redo"></i> 重置系统
+                    </button>
+                    <button id="compareBtn" class="btn btn-info">
+                        <i class="fas fa-balance-scale"></i> 对比分析
+                    </button>
+                </div>
+            </div>
+        </nav>
+
+        <!-- 配置面板 -->
+        <section class="config-panel">
+            <h2><i class="fas fa-cog"></i> 模拟配置</h2>
+            <div class="config-grid">
+                <div class="config-item">
+                    <label for="numRounds">训练轮次</label>
+                    <input type="number" id="numRounds" min="1" max="20" value="5">
+                </div>
+                <div class="config-item">
+                    <label for="numClients">客户端数量</label>
+                    <input type="number" id="numClients" min="2" max="10" value="3">
+                </div>
+                <div class="config-item">
+                    <label for="modelDistribution">启用对比分析</label>
+                    <select id="modelDistribution">
+                        <option value="false">否</option>
+                        <option value="true" selected>是</option>
+                    </select>
+                </div>
+                <div class="config-item">
+                    <label for="dataDistribution">数据分布策略</label>
+                    <select id="dataDistribution">
+                        <option value="enterprise">企业差异化分布</option>
+                        <option value="balanced">平衡分布</option>
+                        <option value="mixed">混合分布</option>
+                        <option value="imbalanced">不平衡分布</option>
+                    </select>
+                </div>
+            </div>
+        </section>
+
+        <!-- 状态面板 -->
+        <section class="status-panel">
+            <h2><i class="fas fa-chart-line"></i> 模拟状态</h2>
+            <div class="status-grid">
+                <div class="status-item">
+                    <h3>当前状态</h3>
+                    <div class="status-value" id="currentStatus">未开始</div>
+                </div>
+                <div class="status-item">
+                    <h3>当前轮次</h3>
+                    <div class="status-value" id="currentRound">0</div>
+                </div>
+                <div class="status-item">
+                    <h3>总轮次</h3>
+                    <div class="status-value" id="totalRounds">5</div>
+                </div>
+                <div class="status-item">
+                    <h3>参与客户端</h3>
+                    <div class="status-value" id="activeClients">0</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 训练指标图表 -->
+        <section class="charts-section">
+            <div class="chart-container">
+                <h2><i class="fas fa-chart-area"></i> 训练准确率</h2>
+                <canvas id="accuracyChart"></canvas>
+            </div>
+            <div class="chart-container">
+                <h2><i class="fas fa-chart-area"></i> 训练损失</h2>
+                <canvas id="lossChart"></canvas>
+            </div>
+        </section>
+
+        <!-- 对比分析面板 - 新增 -->
+        <section class="comparison-panel" id="comparisonPanel" style="display: none;">
+            <h2><i class="fas fa-balance-scale"></i> 联邦学习 vs 本地模型 对比分析</h2>
+            
+            <!-- 性能对比数据表格 -->
+            <div class="comparison-data-summary">
+                <div class="data-summary-grid">
+                    <div class="summary-item">
+                        <h4>联邦学习准确率</h4>
+                        <div class="summary-value" id="federatedAccuracyValue">--</div>
+                    </div>
+                    <div class="summary-item">
+                        <h4>本地模型平均准确率</h4>
+                        <div class="summary-value" id="localAccuracyValue">--</div>
+                    </div>
+                    <div class="summary-item">
+                        <h4>准确率差异</h4>
+                        <div class="summary-value" id="accuracyDifference">--</div>
+                    </div>
+                    <div class="summary-item">
+                        <h4>性能评估</h4>
+                        <div class="summary-value" id="performanceAssessment">--</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 性能指标对比表 -->
+            <div class="comparison-table-container">
+                <h3><i class="fas fa-table"></i> 详细性能指标对比</h3>
+                <table class="comparison-table" id="comparisonTable">
+                    <thead>
+                        <tr>
+                            <th>模型类型</th>
+                            <th>准确率</th>
+                            <th>精确率</th>
+                            <th>召回率</th>
+                            <th>F1分数</th>
+                            <th>数据集名称</th>
+                        </tr>
+                    </thead>
+                    <tbody id="comparisonTableBody">
+                        <tr>
+                            <td colspan="6" class="no-data">暂无对比数据</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- 隐私保护分析 -->
+            <div class="privacy-analysis">
+                <h3><i class="fas fa-shield-alt"></i> 隐私保护分析</h3>
+                <div class="privacy-grid">
+                    <div class="privacy-item">
+                        <h4>数据隔离</h4>
+                        <div class="privacy-status" id="dataIsolationStatus">
+                            <i class="fas fa-check-circle text-success"></i> 已启用
+                        </div>
+                    </div>
+                    <div class="privacy-item">
+                        <h4>模型聚合</h4>
+                        <div class="privacy-status" id="modelAggregationStatus">
+                            <i class="fas fa-check-circle text-success"></i> 已启用
+                        </div>
+                    </div>
+                    <div class="privacy-item">
+                        <h4>隐私预算</h4>
+                        <div class="privacy-status" id="privacyBudgetStatus">
+                            <i class="fas fa-check-circle text-success"></i> 合理
+                        </div>
+                    </div>
+                    <div class="privacy-item">
+                        <h4>安全级别</h4>
+                        <div class="privacy-status" id="securityLevelStatus">
+                            <i class="fas fa-check-circle text-success"></i> 高
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 性能提升分析 -->
+            <div class="improvement-analysis">
+                <h3><i class="fas fa-chart-line"></i> 性能提升分析</h3>
+                <div class="improvement-metrics">
+                    <div class="improvement-item">
+                        <h4>准确率提升</h4>
+                        <div class="improvement-value" id="accuracyImprovement">+0.00%</div>
+                    </div>
+                    <div class="improvement-item">
+                        <h4>F1分数提升</h4>
+                        <div class="improvement-value" id="f1Improvement">+0.00%</div>
+                    </div>
+                    <div class="improvement-item">
+                        <h4>本地模型平均准确率</h4>
+                        <div class="improvement-value" id="avgLocalAccuracy">0.00%</div>
+                    </div>
+                    <div class="improvement-item">
+                        <h4>联邦学习准确率</h4>
+                        <div class="improvement-value" id="federatedAccuracy">0.00%</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 建议和推荐 -->
+            <div class="recommendations">
+                <h3><i class="fas fa-lightbulb"></i> 分析与建议</h3>
+                <div class="recommendations-list" id="recommendationsList">
+                    <div class="recommendation-item">
+                        <i class="fas fa-info-circle"></i>
+                        <span>请先运行联邦学习和本地模型训练，然后点击"对比分析"按钮查看详细对比结果。</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 本地模型训练状态 -->
+        <section class="local-training-panel">
+            <h2><i class="fas fa-laptop-code"></i> 本地模型训练状态</h2>
+            <div class="local-training-grid">
+                <div class="local-training-item">
+                    <h3>本地训练状态</h3>
+                    <div class="local-training-status" id="localTrainingStatus">
+                        <i class="fas fa-circle text-gray"></i> 未开始
+                    </div>
+                </div>
+                <div class="local-training-item">
+                    <h3>本地训练轮次</h3>
+                    <div class="local-training-value" id="localTrainingRounds">0</div>
+                </div>
+                <div class="local-training-item">
+                    <h3>本地模型准确率</h3>
+                    <div class="local-training-value" id="localModelAccuracy">0.00%</div>
+                </div>
+                <div class="local-training-item">
+                    <h3>对比分析状态</h3>
+                    <div class="local-training-status" id="comparisonStatus">
+                        <i class="fas fa-circle text-gray"></i> 未开始
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 客户端详情 -->
+        <section class="clients-panel">
+            <h2><i class="fas fa-users"></i> 客户端详情</h2>
+            <div class="clients-table-container">
+                <table class="clients-table">
+                    <thead>
+                        <tr>
+                            <th>客户端ID</th>
+                            <th>数据集名称</th>
+                            <th>数据特征</th>
+                            <th>联邦训练状态</th>
+                            <th>联邦准确率</th>
+                            <th>本地模型准确率</th>
+                        </tr>
+                    </thead>
+                    <tbody id="clientsTableBody">
+                        <tr>
+                            <td colspan="6" class="no-data">暂无数据</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- 日志面板 -->
+        <section class="log-panel">
+            <h2><i class="fas fa-terminal"></i> 运行日志</h2>
+            <div class="log-container">
+                <div id="logContent" class="log-content"></div>
+                <button id="clearLogBtn" class="btn btn-secondary">
+                    <i class="fas fa-trash"></i> 清空日志
+                </button>
+            </div>
+        </section>
+    </div>
+
+    <!-- 加载提示 -->
+    <div id="loadingOverlay" class="loading-overlay">
+        <div class="loading-spinner">
+            <i class="fas fa-spinner fa-spin"></i>
+            <p>正在启动模拟...</p>
+        </div>
+    </div>
+
+    <script src="/static/js/federated_dashboard.js"></script>
+</body>
+</html>
